@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111418">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>立ち止まりカウンタ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 開始画面（カメラ起動とWake Lockにはユーザー操作が必要） -->
+  <div id="startScreen" class="overlay">
+    <div class="card">
+      <h1>立ち止まりカウンタ</h1>
+      <p>カメラ映像から人を検知し、一定時間立ち止まった人数を数えます。</p>
+      <p class="note">映像は端末の中だけで処理し、外部への送信や保存はしません。保存するのは人数の記録だけです。</p>
+      <button id="startBtn" class="primary big">計測を開始</button>
+      <p id="startMsg" class="msg"></p>
+    </div>
+  </div>
+
+  <header id="topbar">
+    <div class="metric main">
+      <span class="label">立ち止まり</span>
+      <span id="stopCount" class="value">0</span>
+    </div>
+    <div class="metric">
+      <span class="label">通過</span>
+      <span id="passCount" class="value">0</span>
+    </div>
+    <div class="metric">
+      <span class="label">映っている人</span>
+      <span id="nowCount" class="value">0</span>
+    </div>
+    <div class="status">
+      <span id="fps">-- fps</span>
+      <span id="wakeStatus" class="pill">画面ON: --</span>
+    </div>
+  </header>
+
+  <main id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="view"></canvas>
+    <div id="loading" class="stage-msg" hidden>モデルを読み込み中…</div>
+  </main>
+
+  <section id="panel">
+    <div class="row buttons">
+      <button id="switchCam">カメラ切替</button>
+      <button id="resetBtn">カウンタをリセット</button>
+      <button id="csvBtn" class="primary">CSV出力</button>
+      <button id="fullscreenBtn">全画面</button>
+    </div>
+
+    <label class="row slider">
+      <span class="name">ズーム</span>
+      <input id="zoom" type="range" min="1" max="5" step="0.1" value="1">
+      <span id="zoomVal" class="val">1.0倍</span>
+    </label>
+
+    <label class="row slider">
+      <span class="name">立ち止まり判定</span>
+      <input id="stopSec" type="range" min="1" max="10" step="0.5" value="3">
+      <span id="stopSecVal" class="val">3.0秒</span>
+    </label>
+
+    <details>
+      <summary>詳細設定</summary>
+      <label class="row slider">
+        <span class="name">動きの許容幅</span>
+        <input id="tolerance" type="range" min="0.1" max="1" step="0.05" value="0.3">
+        <span id="toleranceVal" class="val">0.30</span>
+      </label>
+      <p class="hint">人の枠の高さに対する割合です。この範囲内の動きなら「止まっている」とみなします。</p>
+
+      <label class="row slider">
+        <span class="name">検知の確からしさ</span>
+        <input id="score" type="range" min="0.2" max="0.8" step="0.05" value="0.4">
+        <span id="scoreVal" class="val">0.40</span>
+      </label>
+      <p class="hint">下げると見落としが減り、上げると誤検知が減ります。</p>
+
+      <label class="row slider">
+        <span class="name">検知の頻度</span>
+        <input id="detFps" type="range" min="2" max="20" step="1" value="10">
+        <span id="detFpsVal" class="val">10回/秒</span>
+      </label>
+      <p class="hint">端末が熱くなる場合は下げてください。</p>
+
+      <label class="row">
+        <span class="name">CSVの時間帯の幅</span>
+        <select id="csvInterval">
+          <option value="15">15分</option>
+          <option value="30">30分</option>
+          <option value="60" selected>1時間</option>
+        </select>
+      </label>
+
+      <div class="row buttons">
+        <button id="clearBtn" class="danger">記録をすべて消去</button>
+      </div>
+      <p id="recordInfo" class="hint"></p>
+    </details>
+  </section>
+
+  <div id="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
