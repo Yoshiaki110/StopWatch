@@ -19,7 +19,7 @@ const defaults = {
   tolerance: 0.3,
   score: 0.4,
   detFps: 10,
-  csvInterval: 60,
+  csvInterval: 10,
 };
 let settings = { ...defaults };
 try {

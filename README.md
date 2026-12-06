@@ -9,7 +9,7 @@
 - インカメラ／アウトカメラの切り替え
 - ズーム（1〜5倍）。端末がカメラ側のズームに対応していればそれを使い、足りない分は映像を切り出して拡大する
 - 画面のスリープ防止（Screen Wake Lock API）
-- 時間帯別（15分／30分／1時間）の記録をCSVで出力
+- 時間帯別（1分／5分／10分／15分／30分／1時間、初期値10分）の記録をCSVで出力
 
 映像は端末の中だけで処理し、外部への送信や保存はしません。保存するのは人数の記録だけです（ブラウザの localStorage）。
 
@@ -74,10 +74,14 @@
 ES Modules を使っているので、ファイルを直接開くのではなくローカルサーバーで開いてください。`localhost` なら https でなくてもカメラが使えます。
 
 ```sh
-npx serve .
+python serve.py
 # または
-python -m http.server 8000
+npx serve .
 ```
+
+`http://localhost:8000/` を開きます。
+
+> Windows では `python -m http.server` を使うと `.js` が `text/plain` として返され、「計測を開始」を押しても何も起きません（コンソールに `Expected a JavaScript-or-Wasm module script` と出ます）。`serve.py` は正しい形式で返すようにしてあります。GitHub Pages ではこの問題は起きません。
 
 ## GitHub Pages で公開する
 
