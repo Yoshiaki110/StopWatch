@@ -98,10 +98,42 @@ body {
   gap: 10px;
   margin: 6px 0;
 }
-.row .name { font-size: 14px; min-width: 7.5em; }
-.row .val { font-size: 14px; min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
-.row input[type="range"] { flex: 1; accent-color: var(--accent); }
+.row .name { font-size: 14px; min-width: 7.5em; white-space: nowrap; }
+.row .val { font-size: 14px; min-width: 4.5em; text-align: right; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+/* min-width: 0 がないとスライダーが縮まず、右側の値がはみ出す */
+.row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); }
+
+/* 幅の狭い画面（スマホ縦置き）：1行目に名前と値、2行目にスライダー */
+@media (max-width: 480px) {
+  .row.slider {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name val" "input input";
+    row-gap: 2px;
+  }
+  .row.slider .name { grid-area: name; min-width: 0; }
+  .row.slider .val { grid-area: val; min-width: 0; }
+  .row.slider input[type="range"] { grid-area: input; width: 100%; }
+}
 .buttons { flex-wrap: wrap; }
+
+/* 未決定の変更 */
+.confirm-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -10px -14px 8px;
+  padding: 10px 14px;
+  background: #3a2f12;
+  border-bottom: 1px solid #7a5d1c;
+}
+.confirm-bar span { flex: 1; font-size: 13px; color: #ffcf6b; }
+.row.pending .val,
+.row.pending .name { color: #ffcf6b; }
+.row.pending select { border-color: #ffcf6b; }
 .hint { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
 
 details { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }

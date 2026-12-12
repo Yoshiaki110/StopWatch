@@ -170,36 +170,96 @@ function frame() {
   drawOverlay();
 }
 
-// ---------------- 操作 ----------------
+// ---------------- 設定の変更（「決定」を押すまで反映しない） ----------------
+// 誤ってスライダーに触れても計測に影響しないよう、変更はいったん pending に置き、
+// 「決定」で反映、「取消」か一定時間操作がなければ元に戻す。
+// ズームだけは画角を見ながら合わせられるよう、決定前でも映像に仮反映する。
+
+const AUTO_CANCEL_SEC = 15;
+const pending = {};
+let autoCancelTimer = 0;
+let autoCancelLeft = 0;
+
 async function applyZoom() {
-  crop = await camera.setZoom(settings.zoom);
+  const z = 'zoom' in pending ? pending.zoom : settings.zoom;
+  crop = await camera.setZoom(z);
   tracker.reset();
 }
 
-function bindSlider(id, key, format, onChange) {
-  const input = $(id);
-  const out = $(id + 'Val');
-  input.value = settings[key];
-  out.textContent = format(settings[key]);
-  input.addEventListener('input', () => {
-    settings[key] = Number(input.value);
-    out.textContent = format(settings[key]);
-    if (onChange) onChange(settings[key]);
-  });
-  input.addEventListener('change', saveSettings);
+const controls = [
+  { id: 'zoom', key: 'zoom', format: (v) => `${v.toFixed(1)}倍`, preview: () => applyZoom(), apply: () => applyZoom() },
+  { id: 'stopSec', key: 'stopSec', format: (v) => `${v.toFixed(1)}秒`, apply: (v) => (tracker.stopSec = v) },
+  { id: 'tolerance', key: 'tolerance', format: (v) => v.toFixed(2), apply: (v) => (tracker.tolerance = v) },
+  { id: 'score', key: 'score', format: (v) => v.toFixed(2), apply: (v) => detector.setScoreThreshold(v) },
+  { id: 'detFps', key: 'detFps', format: (v) => `${v}回/秒` },
+  { id: 'csvInterval', key: 'csvInterval' },
+];
+
+function showControl(c, value) {
+  $(c.id).value = String(value);
+  const out = $(c.id + 'Val');
+  if (out && c.format) out.textContent = c.format(value);
+  $(c.id).closest('.row').classList.toggle('pending', c.key in pending);
 }
 
-bindSlider('zoom', 'zoom', (v) => `${v.toFixed(1)}倍`, () => applyZoom());
-bindSlider('stopSec', 'stopSec', (v) => `${v.toFixed(1)}秒`, (v) => (tracker.stopSec = v));
-bindSlider('tolerance', 'tolerance', (v) => v.toFixed(2), (v) => (tracker.tolerance = v));
-bindSlider('score', 'score', (v) => v.toFixed(2), (v) => detector.setScoreThreshold(v));
-bindSlider('detFps', 'detFps', (v) => `${v}回/秒`);
+function renderConfirmBar() {
+  const n = Object.keys(pending).length;
+  $('confirmBar').hidden = n === 0;
+  $('confirmMsg').textContent = `${n}件の変更が未決定です（${autoCancelLeft}秒後に元に戻ります）`;
+}
 
-$('csvInterval').value = String(settings.csvInterval);
-$('csvInterval').addEventListener('change', (e) => {
-  settings.csvInterval = Number(e.target.value);
+function startAutoCancel() {
+  autoCancelLeft = AUTO_CANCEL_SEC;
+  clearInterval(autoCancelTimer);
+  autoCancelTimer = setInterval(() => {
+    autoCancelLeft--;
+    if (autoCancelLeft <= 0) cancelPending(true);
+    else renderConfirmBar();
+  }, 1000);
+}
+
+function commitPending() {
+  for (const c of controls) {
+    if (!(c.key in pending)) continue;
+    settings[c.key] = pending[c.key];
+    delete pending[c.key];
+    if (c.apply) c.apply(settings[c.key]);
+    showControl(c, settings[c.key]);
+  }
   saveSettings();
-});
+  clearInterval(autoCancelTimer);
+  renderConfirmBar();
+  toast('設定を変更しました');
+}
+
+function cancelPending(auto = false) {
+  const hadZoom = 'zoom' in pending;
+  for (const c of controls) {
+    delete pending[c.key];
+    showControl(c, settings[c.key]);
+  }
+  if (hadZoom) applyZoom();
+  clearInterval(autoCancelTimer);
+  renderConfirmBar();
+  toast(auto ? '決定されなかったため、設定を元に戻しました' : '設定の変更を取り消しました');
+}
+
+for (const c of controls) {
+  showControl(c, settings[c.key]);
+  const eventName = $(c.id).tagName === 'SELECT' ? 'change' : 'input';
+  $(c.id).addEventListener(eventName, () => {
+    const v = Number($(c.id).value);
+    if (v === settings[c.key]) delete pending[c.key];
+    else pending[c.key] = v;
+    showControl(c, v);
+    if (c.preview) c.preview(v);
+    startAutoCancel();
+    renderConfirmBar();
+  });
+}
+
+$('applyBtn').addEventListener('click', commitPending);
+$('cancelBtn').addEventListener('click', () => cancelPending(false));
 
 $('switchCam').addEventListener('click', async () => {
   const devices = await navigator.mediaDevices.enumerateDevices();

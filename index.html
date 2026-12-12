@@ -47,10 +47,15 @@
   </main>
 
   <section id="panel">
+    <div id="confirmBar" class="confirm-bar" hidden>
+      <span id="confirmMsg"></span>
+      <button id="cancelBtn">取消</button>
+      <button id="applyBtn" class="primary">決定</button>
+    </div>
+
     <div class="row buttons">
-      <button id="switchCam">カメラ切替</button>
       <button id="resetBtn">カウンタをリセット</button>
-      <button id="csvBtn" class="primary">CSV出力</button>
+      <button id="switchCam">カメラ切替</button>
       <button id="fullscreenBtn">全画面</button>
     </div>
 
@@ -103,6 +108,7 @@
 
       <div class="row buttons">
         <button id="clearBtn" class="danger">記録をすべて消去</button>
+        <button id="csvBtn" class="primary">CSV出力</button>
       </div>
       <p id="recordInfo" class="hint"></p>
     </details>
